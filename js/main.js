@@ -5,7 +5,7 @@ import { CONFIG, STATE, applyQuality } from './config.js';
 import { initScene, composer, controls, mainGroup, clock } from './scene.js';
 import { createTree, createDust, updateStar } from './tree.js';
 import { createSnow, updateSnow } from './snow.js';
-import { initPhotos, loadInitialPhotos } from './photos.js';
+import { initPhotos, loadInitialPhotos } from './photos.js?v=13';
 import { updateParticles } from './particle.js';
 
 import { initUI, hideLoader, setStatus } from './ui.js';
@@ -39,7 +39,7 @@ function boot() {
         } else { STATE.mode = 'TREE'; STATE.focusTarget = null; }
     }
     document.addEventListener('touchstart', e => {
-        if (e.target.closest('#onboarding')) { start=null; return; }
+        if (e.target.closest('#onboarding, #loader')) { start=null; return; }
         start = e.touches.length === 1 ? [e.touches[0].clientX,e.touches[0].clientY] : null;
     }, {capture:true,passive:true});
     document.addEventListener('touchcancel', () => { start=null; }, true);
@@ -57,9 +57,25 @@ function boot() {
     // 关键：先让画面动起来再做别的。
     // 旧版本要 await 完 MediaPipe 才调 animate()，模型下载失败就是一片永久黑屏。
     animate();
-    hideLoader();
-
-    loadInitialPhotos();
+    window.prepStatus?.('scene','完成');
+    window.prepSceneReady=true;
+    const photosReady=loadInitialPhotos().catch(()=>{window.prepStatus?.('photos','加载失败');return {loaded:0,total:0};});
+    let started=false;
+    const finish=async (touchOnly=false)=>{
+        if(started)return;started=true;
+        if(touchOnly){window.prepStatus?.('model','触屏模式');window.prepStatus?.('camera','无需授权');}
+        else {
+            window.prepStatus?.('model','加载中…');
+            const ok=await Promise.race([import('./gestures.js?v=13').then(m=>m.initGestures()).catch(()=>false),new Promise(r=>setTimeout(()=>r(false),25000))]);
+            if(!ok){window.prepStatus?.('model','手势未就绪');window.prepStatus?.('camera','未确认 · 可触屏');}
+        }
+        await photosReady;
+        window.prepDone?.();
+    };
+    window.prepStart=finish;
+    document.getElementById('prep-touch').onclick=()=>{if(started){window.prepDone?.();}else finish(true);};
+    document.getElementById('prep-hand').onclick=()=>finish(/MicroMessenger|MQQBrowser/i.test(navigator.userAgent)||isDemoMode());
+    return;
 
     if (isDemoMode()) return;
     if (/MicroMessenger|MQQBrowser/i.test(navigator.userAgent)) return;
