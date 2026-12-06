@@ -39,6 +39,7 @@ function boot() {
         } else { STATE.mode = 'TREE'; STATE.focusTarget = null; }
     }
     document.addEventListener('touchstart', e => {
+        if (e.target.closest('#onboarding')) { start=null; return; }
         start = e.touches.length === 1 ? [e.touches[0].clientX,e.touches[0].clientY] : null;
     }, {capture:true,passive:true});
     document.addEventListener('touchcancel', () => { start=null; }, true);
@@ -63,11 +64,15 @@ function boot() {
     if (isDemoMode()) return;
     if (/MicroMessenger|MQQBrowser/i.test(navigator.userAgent)) return;
 
+    const enableGestures = () => {
     setStatus('正在加载手势模型…');
     import('./gestures.js').then(m => m.initGestures()).catch(() => false).then((ok) => {
         if (ok) return;
         console.info('[tree] 手势不可用，可用鼠标拖拽旋转、滚轮缩放，T / S 切换形态');
     });
+    };
+    if (document.getElementById('onboarding').hidden) enableGestures();
+    else document.getElementById('onboarding-close').addEventListener('click', enableGestures, {once:true});
 }
 
 /** 随机挑一张照片作为 FOCUS 目标。 */
@@ -100,10 +105,11 @@ function animate() {
 /** 手势散开时由手的位置驱动旋转，否则缓慢自转。 */
 function updateRotation(dt) {
     if (STATE.mode === 'SCATTER' && STATE.hand.detected) {
-        const targetY = STATE.hand.x * Math.PI * 0.9;
+        const x = STATE.hand.x;
+        const speed = Math.sign(x) * Math.max(0, Math.abs(x)-0.10) * 4.5;
         const targetX = STATE.hand.y * Math.PI * 0.25;
-        STATE.rotation.y += (targetY - STATE.rotation.y) * 3.0 * dt;
-        STATE.rotation.x += (targetX - STATE.rotation.x) * 3.0 * dt;
+        STATE.rotation.y += speed * dt;
+        STATE.rotation.x += (targetX - STATE.rotation.x) * Math.min(1, 5.0 * dt);
     } else if (!STATE.userControllingCamera) {
         const spin = STATE.mode === 'TREE' ? 0.3 : 0.1;
         STATE.rotation.y += spin * dt;
