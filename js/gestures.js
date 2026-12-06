@@ -33,33 +33,42 @@ export async function initGestures() {
     video = document.getElementById('webcam');
 
     try {
+        window.prepStatus?.('model','加载中…');
         const vision = await FilesetResolver.forVisionTasks(WASM_PATH);
-        handLandmarker = await HandLandmarker.createFromOptions(vision, {
+        const options = {
             baseOptions: { modelAssetPath: MODEL_PATH, delegate: 'GPU' },
             runningMode: 'VIDEO',
             numHands: 1,
-        });
+        };
+        try { handLandmarker=await HandLandmarker.createFromOptions(vision,options); } catch { options.baseOptions.delegate='CPU'; handLandmarker=await HandLandmarker.createFromOptions(vision,options); }
+        window.prepStatus?.('model','完成');
     } catch (err) {
         console.warn('[tree] 手势模型加载失败，仅鼠标模式可用', err);
+        window.prepStatus?.('model','加载失败');
         disableWebcamUI('手势模型加载失败 · 鼠标仍可操作');
         return false;
     }
 
     if (!navigator.mediaDevices?.getUserMedia) {
+        window.prepStatus?.('camera','浏览器不支持');
         disableWebcamUI('此浏览器不支持摄像头 · 鼠标仍可操作');
         return false;
     }
 
     try {
+        window.prepStatus?.('camera','等待授权');
         const stream = await navigator.mediaDevices.getUserMedia({
-            video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
+            video: { facingMode:'user', width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } },
         });
         video.srcObject = stream;
-        video.addEventListener('loadeddata', predictWebcam, { once: true });
+        await video.play();
+        window.prepStatus?.('camera','已开启');
+        predictWebcam();
         setStatus('摄像头已开启，伸手试试');
         return true;
     } catch (err) {
         console.warn('[tree] 摄像头不可用', err);
+        window.prepStatus?.('camera','授权或启动失败');
         disableWebcamUI('摄像头不可用 · 鼠标仍可操作');
         return false;
     }
