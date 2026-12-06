@@ -38,14 +38,20 @@
 <style>body,#loader{background:#100b05} h1{background:linear-gradient(#fff,#ffdc83);background-clip:text;-webkit-background-clip:text;text-shadow:0 0 40px #ffdc8388}.loader-text{color:#ffdc83}.spinner{border-top-color:#ffdc83}</style>
 <script>
 window.showTreeFallback=function(){var l=document.getElementById('loader');if(l)l.style.display='none';var c=document.getElementById('canvas-container');if(c)c.style.display='none';var f=document.getElementById('fallback-tree');if(f)f.style.display='flex';};
-window.setTimeout(function(){var l=document.getElementById('loader');if(l&&l.style.opacity!=='0')window.showTreeFallback();},18000);
+window.setTimeout(function(){var l=document.getElementById('loader');if(l&&!window.prepSceneReady)window.showTreeFallback();},18000);
 </script>
 </head>
 <body>
 
     <div id="loader">
         <div class="spinner"></div>
-        <div class="loader-text">Loading Memories</div>
+        <div class="loader-text">正在准备</div>
+        <div style="width:min(82vw,320px);color:#ffdc83;font:14px/2 sans-serif">
+        <div id="prep-scene">3D场景：加载中…</div><div id="prep-photos">照片：等待加载</div><div id="prep-model">手势模型：等待启动</div><div id="prep-camera">摄像头：等待授权</div>
+        <button id="prep-hand" style="margin:10px 5px;padding:10px">启用手势</button><button id="prep-touch" style="margin:10px 5px;padding:10px">触屏模式</button>
+        <button id="prep-enter" style="display:none;padding:10px" onclick="document.getElementById('loader').style.display='none';var o=document.getElementById('onboarding');o.hidden=false;o.style.display='flex'">进入</button>
+        <button onclick="location.reload()" style="padding:10px">重新加载</button></div>
+        <script>window.prepStatus=function(k,v){var e=document.getElementById('prep-'+k);if(e)e.textContent=({scene:'3D场景',photos:'照片',model:'手势模型',camera:'摄像头'})[k]+'：'+v;};window.prepDone=function(){document.getElementById('prep-enter').style.display='inline-block';};</script>
     </div>
 
     <div id="canvas-container"></div><div id="fallback-tree" style="display:none;position:absolute;inset:18% 0 5%;align-items:center;justify-content:center;flex-direction:column;color:#ffdc83;gap:16px"><div style="font-size:100px">🎄</div><img id="fallback-photo" style="max-width:70%;max-height:45vh;object-fit:contain;border:2px solid #ffdc83" src="./images/IMG_3439.jpeg" alt="圣诞回忆"><span>轻触照片切换</span></div><script>(function(){var a=["3439","3496","3735","4013","4805","4835","5206","5207"],i=0;var p=document.getElementById("fallback-photo");p.onclick=function(){i=(i+1)%a.length;p.src="./images/IMG_"+a[i]+".jpeg";};})();</script>
@@ -77,7 +83,7 @@ window.setTimeout(function(){var l=document.getElementById('loader');if(l&&l.sty
     </div>
 
     <!-- 首次进入的引导：不讲清楚要做什么手势，用户开了摄像头也只会发愣 -->
-    <div id="onboarding" style="position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.65);pointer-events:auto">
+    <div id="onboarding" style="position:fixed;inset:0;z-index:9999;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.65);pointer-events:auto">
         <div class="onboarding-card">
             <h2>圣诞树 · 玩法</h2>
             <ul class="gesture-list">
@@ -114,7 +120,7 @@ window.setTimeout(function(){var l=document.getElementById('loader');if(l&&l.sty
     <script type="module">
 import { CONFIG } from './js/config.js';
 Object.assign(CONFIG.colors,{bg:0x100b05,fog:0x100b05,champagneGold:0xffdc83,deepGreen:0x78501b,accentRed:0xfff0bc});
-import('./js/main.js?v=12').catch(function(){window.showTreeFallback();});
+import('./js/main.js?v=13').catch(function(){window.showTreeFallback();});
 </script>
 </body>
 </html>
