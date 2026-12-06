@@ -44,13 +44,17 @@ export function photoCount() {
  */
 export async function loadInitialPhotos() {
     const local = await readManifest();
+    let loaded=0; const total=local.length;
+    window.prepStatus?.('photos', total ? `0/${total}` : '照片清单读取失败');
 
     if (local.length) {
-        await Promise.all(local.map((name) => loadPhoto(`./images/${name}`)));
+        await Promise.all(local.map(async name => { if(await loadPhoto(`./images/${encodeURIComponent(name)}`)) loaded++; window.prepStatus?.('photos',`${loaded}/${total}`); }));
     } else {
         await Promise.all(CONFIG.preload.fallbackImages.map((url) => loadPhoto(url)));
     }
 
+    window.prepStatus?.('photos',total && loaded===total ? `${loaded}/${total} · 完成` : `${loaded}/${total} · 未全部加载，可重试`);
+    return {loaded,total};
     // 一张都没加载成功（离线、或者外链图床挂了）就用本地生成的占位图兜底
     if (photoCount() === 0) {
         console.info('[tree] 未加载到任何照片，已挂上占位图。把照片放进 ./images/ 并列进 manifest.json 即可替换。');
@@ -62,7 +66,7 @@ export async function loadInitialPhotos() {
 
 async function readManifest() {
     try {
-        const res = await fetch(CONFIG.preload.manifest, { cache: 'no-cache' });
+        const res = await Promise.race([fetch(CONFIG.preload.manifest, { cache: 'no-cache' }),new Promise((_,reject)=>setTimeout(()=>reject(Error('timeout')),12000))]);
         if (!res.ok) return [];
         const list = await res.json();
         return Array.isArray(list) ? list.filter((n) => typeof n === 'string') : [];
@@ -75,15 +79,17 @@ async function readManifest() {
 /** 加载一张图；无论成功失败都 resolve，这样调用方可以等「全部尝试完毕」。 */
 function loadPhoto(url) {
     return new Promise((resolve) => {
+        const timer=setTimeout(()=>{expired=true;resolve(false);},15000); let expired=false;
         textureLoader.load(
             url,
             (texture) => {
+                clearTimeout(timer); if(expired){texture.dispose();return;}
                 texture.colorSpace = THREE.SRGBColorSpace;
-                addPhotoToScene(texture);
-                resolve(true);
+                resolve(addPhotoToScene(texture));
             },
             undefined,
             () => {
+                clearTimeout(timer);
                 console.warn(`[tree] 照片加载失败：${url}`);
                 resolve(false);
             }
