@@ -28,10 +28,30 @@ function boot() {
     createSnow();
     initPhotos();
     initUI();
-    let start = null;
     const canvas = document.querySelector('#canvas-container canvas');
-    canvas.addEventListener('touchstart', e => { start = e.touches.length === 1 ? [e.touches[0].clientX,e.touches[0].clientY,Date.now()] : null; }, {passive:true});
-    canvas.addEventListener('touchend', e => { if (!start) return; const t=e.changedTouches[0]; const tap=Math.hypot(t.clientX-start[0],t.clientY-start[1])<12 && Date.now()-start[2]<350; start=null; if (!tap || STATE.hand.detected) return; if (STATE.mode==='TREE') STATE.mode='SCATTER'; else if (STATE.mode==='SCATTER') { STATE.focusTarget=pickRandomPhoto(); if (STATE.focusTarget) STATE.mode='FOCUS'; } else { STATE.mode='TREE'; STATE.focusTarget=null; } }, {passive:true});
+    canvas.style.touchAction = 'none';
+    let start = null, lastTouch = 0;
+    function cycle() {
+        if (STATE.mode === 'TREE') STATE.mode = 'SCATTER';
+        else if (STATE.mode === 'SCATTER') {
+            STATE.focusTarget = pickRandomPhoto();
+            if (STATE.focusTarget) STATE.mode = 'FOCUS';
+        } else { STATE.mode = 'TREE'; STATE.focusTarget = null; }
+    }
+    document.addEventListener('touchstart', e => {
+        start = e.touches.length === 1 ? [e.touches[0].clientX,e.touches[0].clientY] : null;
+    }, {capture:true,passive:true});
+    document.addEventListener('touchcancel', () => { start=null; }, true);
+    document.addEventListener('touchend', e => {
+        if (!start) return;
+        const t=e.changedTouches[0];
+        const tap=Math.hypot(t.clientX-start[0],t.clientY-start[1])<20;
+        start=null; lastTouch=Date.now();
+        if(tap) cycle();
+    }, {capture:true,passive:true});
+    document.addEventListener('click', e => {
+        if(Date.now()-lastTouch>700 && e.target===canvas) cycle();
+    }, true);
 
     // 关键：先让画面动起来再做别的。
     // 旧版本要 await 完 MediaPipe 才调 animate()，模型下载失败就是一片永久黑屏。
@@ -41,6 +61,7 @@ function boot() {
     loadInitialPhotos();
 
     if (isDemoMode()) return;
+    if (/MicroMessenger|MQQBrowser/i.test(navigator.userAgent)) return;
 
     setStatus('正在加载手势模型…');
     import('./gestures.js').then(m => m.initGestures()).catch(() => false).then((ok) => {
