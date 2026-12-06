@@ -7,7 +7,7 @@ import { createTree, createDust, updateStar } from './tree.js';
 import { createSnow, updateSnow } from './snow.js';
 import { initPhotos, loadInitialPhotos } from './photos.js';
 import { updateParticles } from './particle.js';
-import { initGestures } from './gestures.js';
+
 import { initUI, hideLoader, setStatus } from './ui.js';
 import { initDemo, isDemoMode, updateDemo } from './demo.js';
 import { particleSystem } from './particle.js';
@@ -28,6 +28,10 @@ function boot() {
     createSnow();
     initPhotos();
     initUI();
+    let start = null;
+    const canvas = document.querySelector('#canvas-container canvas');
+    canvas.addEventListener('touchstart', e => { start = e.touches.length === 1 ? [e.touches[0].clientX,e.touches[0].clientY,Date.now()] : null; }, {passive:true});
+    canvas.addEventListener('touchend', e => { if (!start) return; const t=e.changedTouches[0]; const tap=Math.hypot(t.clientX-start[0],t.clientY-start[1])<12 && Date.now()-start[2]<350; start=null; if (!tap || STATE.hand.detected) return; if (STATE.mode==='TREE') STATE.mode='SCATTER'; else if (STATE.mode==='SCATTER') { STATE.focusTarget=pickRandomPhoto(); if (STATE.focusTarget) STATE.mode='FOCUS'; } else { STATE.mode='TREE'; STATE.focusTarget=null; } }, {passive:true});
 
     // 关键：先让画面动起来再做别的。
     // 旧版本要 await 完 MediaPipe 才调 animate()，模型下载失败就是一片永久黑屏。
@@ -39,7 +43,7 @@ function boot() {
     if (isDemoMode()) return;
 
     setStatus('正在加载手势模型…');
-    initGestures().then((ok) => {
+    import('./gestures.js').then(m => m.initGestures()).catch(() => false).then((ok) => {
         if (ok) return;
         console.info('[tree] 手势不可用，可用鼠标拖拽旋转、滚轮缩放，T / S 切换形态');
     });
