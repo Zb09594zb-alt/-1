@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
     <style>
-        .controls-wrapper, #onboarding { display: none !important; }
+        .controls-wrapper { display: none !important; }
         #webcam-wrapper { opacity: 0 !important; pointer-events: none !important; }
     </style>
     <meta charset="UTF-8">
@@ -77,9 +77,9 @@ window.setTimeout(function(){var l=document.getElementById('loader');if(l&&l.sty
     </div>
 
     <!-- 首次进入的引导：不讲清楚要做什么手势，用户开了摄像头也只会发愣 -->
-    <div id="onboarding" hidden>
+    <div id="onboarding" style="z-index:110">
         <div class="onboarding-card">
-            <h2>用手势控制这棵树</h2>
+            <h2>圣诞树 · 玩法</h2>
             <ul class="gesture-list">
                 <li>
                     <span class="gesture-emoji">✊</span>
@@ -89,7 +89,7 @@ window.setTimeout(function(){var l=document.getElementById('loader');if(l&&l.sty
                 <li>
                     <span class="gesture-emoji">🖐️</span>
                     <strong>张开手掌</strong>
-                    <span>炸裂成星云，左右移动手掌转动视角</span>
+                    <span>散开星云，手掌偏左或偏右即可持续旋转</span>
                 </li>
                 <li>
                     <span class="gesture-emoji">🤏</span>
@@ -98,12 +98,13 @@ window.setTimeout(function(){var l=document.getElementById('loader');if(l&&l.sty
                 </li>
             </ul>
             <p class="onboarding-note">
-                没有摄像头也能玩：拖拽旋转、滚轮缩放，<kbd>T</kbd> / <kbd>S</kbd> 切换形态。
+                触屏：轻点依次散开、放大照片、恢复树形；滑动旋转。微信及 QQ 浏览器使用触屏模式。
             </p>
-            <button class="upload-btn onboarding-start" id="onboarding-close" type="button">开始</button>
+            <button class="upload-btn onboarding-start" id="onboarding-close" type="button">知道了</button>
         </div>
     </div>
 
+    <script>document.getElementById('onboarding-close').onclick=function(){document.getElementById('onboarding').hidden=true;};</script>
     <div id="webcam-wrapper">
         <video id="webcam" autoplay playsinline muted></video>
         <div id="debug-info">—</div>
